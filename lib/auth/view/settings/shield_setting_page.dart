@@ -18,10 +18,12 @@ class ShieldSettingPage extends StatefulWidget {
 
 class _ShieldSettingPageState extends State<ShieldSettingPage> {
   List<String> _shieldComment = [];
+  List<String> _shieldUid = [];
 
   @override
   void initState() {
     _shieldComment = CommonPreferences.shieldComment.value;
+    _shieldUid = CommonPreferences.shieldUid.value;
     super.initState();
   }
 
@@ -44,6 +46,37 @@ class _ShieldSettingPageState extends State<ShieldSettingPage> {
     ToastProvider.success('删除成功');
   }
 
+  Future<void> _addShieldUid() async {
+    final String? input = await showShieldDialog(
+      context,
+      hint: '请输入需要屏蔽的 UID',
+      title: '添加屏蔽用户 UID',
+      type: 0,
+    );
+    if (input == null) return;
+
+    final uid = int.tryParse(input);
+    if (uid == null || uid <= 0) {
+      ToastProvider.error('请输入正确的 UID');
+      return;
+    }
+    final normalizedUid = uid.toString();
+    if (_shieldUid.contains(normalizedUid)) {
+      ToastProvider.error('该 UID 已在屏蔽列表中');
+      return;
+    }
+
+    setState(() => _shieldUid.add(normalizedUid));
+    CommonPreferences.shieldUid.value = _shieldUid;
+    ToastProvider.success('屏蔽用户添加成功');
+  }
+
+  void _removeShieldUid(int index) {
+    setState(() => _shieldUid.removeAt(index));
+    CommonPreferences.shieldUid.value = _shieldUid;
+    ToastProvider.success('删除成功');
+  }
+
   Widget _divider() => Container(
         height: 0.5,
         color: WpyTheme.of(context)
@@ -52,15 +85,64 @@ class _ShieldSettingPageState extends State<ShieldSettingPage> {
         margin: EdgeInsets.symmetric(horizontal: 20.w),
       );
 
+  Widget _buildShieldList({
+    required List<String> items,
+    required String addLabel,
+    required VoidCallback onAdd,
+    required ValueChanged<int> onRemove,
+    required TextStyle textStyle,
+  }) {
+    return Container(
+      decoration: BoxDecoration(
+        color: WpyTheme.of(context).get(WpyColorKey.primaryBackgroundColor),
+        borderRadius: BorderRadius.circular(12.r),
+      ),
+      child: Column(
+        children: [
+          WButton(
+            onPressed: onAdd,
+            child: Padding(
+              padding: EdgeInsets.fromLTRB(20.w, 18.h, 15.w, 18.h),
+              child: Row(
+                children: [
+                  Expanded(child: Text(addLabel, style: textStyle)),
+                  Icon(Icons.add,
+                      color: WpyTheme.of(context)
+                          .get(WpyColorKey.oldListActionColor),
+                      size: 24),
+                  SizedBox(width: 15.w),
+                ],
+              ),
+            ),
+          ),
+          for (int index = 0; index < items.length; index++) ...[
+            _divider(),
+            Padding(
+              padding: EdgeInsets.fromLTRB(20.w, 12.h, 15.w, 12.h),
+              child: Row(
+                children: [
+                  Expanded(child: Text(items[index], style: textStyle)),
+                  WButton(
+                    onPressed: () => onRemove(index),
+                    child: Icon(Icons.delete_rounded,
+                        color: WpyTheme.of(context)
+                            .get(WpyColorKey.oldListActionColor),
+                        size: 22),
+                  ),
+                ],
+              ),
+            ),
+          ],
+        ],
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
-    final titleTextStyle =
-        TextUtil.base.bold.sp(14).oldListGroupTitle(context);
+    final titleTextStyle = TextUtil.base.bold.sp(14).oldListGroupTitle(context);
     final hintTextStyle = TextUtil.base.regular.sp(12).oldHint(context);
     final mainTextStyle = TextUtil.base.bold.sp(14).oldThirdAction(context);
-    final add = Icon(Icons.add,
-        color: WpyTheme.of(context).get(WpyColorKey.oldListActionColor),
-        size: 24);
     return AnnotatedRegion<SystemUiOverlayStyle>(
       value: WpyTheme.of(context).brightness.uiOverlay.copyWith(
           systemNavigationBarColor:
@@ -93,59 +175,38 @@ class _ShieldSettingPageState extends State<ShieldSettingPage> {
               SizedBox(height: 15.h),
               Align(
                 alignment: Alignment.centerLeft,
+                child: Text('屏蔽用户 UID', style: titleTextStyle),
+              ),
+              SizedBox(height: 8.h),
+              Text('该用户发布的帖子、评论和回复将被自动隐藏', style: hintTextStyle),
+              SizedBox(height: 12.h),
+              _buildShieldList(
+                items: _shieldUid,
+                addLabel: '添加屏蔽用户 UID',
+                onAdd: _addShieldUid,
+                onRemove: _removeShieldUid,
+                textStyle: mainTextStyle,
+              ),
+              if (_shieldUid.isEmpty) ...[
+                SizedBox(height: 16.h),
+                Center(
+                  child: Text('还没有屏蔽用户，点击上方添加吧~', style: hintTextStyle),
+                ),
+              ],
+              SizedBox(height: 30.h),
+              Align(
+                alignment: Alignment.centerLeft,
                 child: Text('屏蔽评论词', style: titleTextStyle),
               ),
               SizedBox(height: 8.h),
               Text('命中下列关键词（支持正则表达式）的评论将被自动隐藏', style: hintTextStyle),
               SizedBox(height: 12.h),
-              Container(
-                decoration: BoxDecoration(
-                  color: WpyTheme.of(context)
-                      .get(WpyColorKey.primaryBackgroundColor),
-                  borderRadius: BorderRadius.circular(12.r),
-                ),
-                child: Column(
-                  children: [
-                    WButton(
-                      onPressed: _addShieldWord,
-                      child: Padding(
-                        padding: EdgeInsets.fromLTRB(20.w, 18.h, 15.w, 18.h),
-                        child: Row(
-                          children: [
-                            Expanded(
-                                child:
-                                    Text('添加屏蔽评论词', style: mainTextStyle)),
-                            add,
-                            SizedBox(width: 15.w),
-                          ],
-                        ),
-                      ),
-                    ),
-                    for (int index = 0;
-                        index < _shieldComment.length;
-                        index++) ...[
-                      _divider(),
-                      Padding(
-                        padding:
-                            EdgeInsets.fromLTRB(20.w, 12.h, 15.w, 12.h),
-                        child: Row(
-                          children: [
-                            Expanded(
-                                child: Text(_shieldComment[index],
-                                    style: mainTextStyle)),
-                            WButton(
-                              onPressed: () => _removeShieldWord(index),
-                              child: Icon(Icons.delete_rounded,
-                                  color: WpyTheme.of(context)
-                                      .get(WpyColorKey.oldListActionColor),
-                                  size: 22),
-                            ),
-                          ],
-                        ),
-                      ),
-                    ],
-                  ],
-                ),
+              _buildShieldList(
+                items: _shieldComment,
+                addLabel: '添加屏蔽评论词',
+                onAdd: _addShieldWord,
+                onRemove: _removeShieldWord,
+                textStyle: mainTextStyle,
               ),
               if (_shieldComment.isEmpty) ...[
                 SizedBox(height: 40.h),

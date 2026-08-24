@@ -95,12 +95,21 @@ final feedbackPicPostDio = FeedbackPicPostDio();
 final feedbackAdminPostDio = FeedbackAdminPostDio();
 
 class FeedbackService with AsyncTimer {
-
   static List<String> get shieldComment =>
       CommonPreferences.shieldComment.value;
+  static List<String> get shieldUid => CommonPreferences.shieldUid.value;
+
+  static bool uidBlockCheck(int uid) => shieldUid.contains(uid.toString());
+
+  static void addPostIfNotBlocked(List<Post> list, Map<String, dynamic> json) {
+    final post = Post.fromJson(json);
+    if (!uidBlockCheck(post.uid)) list.add(post);
+  }
 
   //判断是否改屏蔽
   static bool CommentBlockCheck(Floor item) {
+    if (uidBlockCheck(item.uid)) return true;
+
     final content = item.content ?? '';
     for (final pattern in shieldComment) {
       if (pattern.trim().isEmpty) continue;
@@ -112,19 +121,19 @@ class FeedbackService with AsyncTimer {
         // 按正则表达式匹配
         try {
           final reg = RegExp(pattern);
-          if (reg.hasMatch(content)) return true;//匹配上
+          if (reg.hasMatch(content)) return true; //匹配上
         } catch (e) {
           // 正则格式错误，忽略
           continue;
         }
       } else {
         //精准匹配
-        if (pattern == content) return true;//匹配上
+        if (pattern == content) return true; //匹配上
       }
     }
 
     //没匹配上，开始该评论的评论的匹配
-    if(item.subFloors.isNotEmpty) {
+    if (item.subFloors.isNotEmpty) {
       List<Floor> subFloors = [];
       for (final subitem in item.subFloors) {
         if (!CommentBlockCheck(subitem)) {
@@ -136,7 +145,6 @@ class FeedbackService with AsyncTimer {
 
     return false;
   }
-
 
   static getTokenByPw(
     String user,
@@ -388,8 +396,7 @@ class FeedbackService with AsyncTimer {
 
     List<Post> list = [];
     for (Map<String, dynamic> json in response.data['data']['list']) {
-      final item = Post.fromJson(json);
-      list.add(item);
+      addPostIfNotBlocked(list, json);
     }
     return Tuple2(list, response.data['data']['total']);
   }
@@ -410,7 +417,7 @@ class FeedbackService with AsyncTimer {
       );
       List<Post> list = [];
       for (Map<String, dynamic> json in response.data['data']['list']) {
-        list.add(Post.fromJson(json));
+        addPostIfNotBlocked(list, json);
       }
       onResult(list);
     } on DioException catch (e) {
@@ -438,7 +445,7 @@ class FeedbackService with AsyncTimer {
       );
       List<Post> list = [];
       for (Map<String, dynamic> json in response.data['data']['list']) {
-        list.add(Post.fromJson(json));
+        addPostIfNotBlocked(list, json);
       }
       onResult(list);
     } on DioException catch (e) {
@@ -462,7 +469,7 @@ class FeedbackService with AsyncTimer {
       );
       List<Post> list = [];
       for (Map<String, dynamic> json in response.data['data']['list']) {
-        list.add(Post.fromJson(json));
+        addPostIfNotBlocked(list, json);
       }
       onResult(list);
     } on DioException catch (e) {
@@ -486,7 +493,7 @@ class FeedbackService with AsyncTimer {
       );
       List<Post> list = [];
       for (Map<String, dynamic> json in response.data['data']['list']) {
-        list.add(Post.fromJson(json));
+        addPostIfNotBlocked(list, json);
       }
       onResult(list);
     } on DioException catch (e) {
@@ -511,7 +518,7 @@ class FeedbackService with AsyncTimer {
         },
       );
       final floor = FloorList.fromJson(response.data['data']);
-      onResult(floor.list);
+      onResult(floor.list.where((item) => !CommentBlockCheck(item)).toList());
     } on DioException catch (e) {
       onFailure(e);
     }
@@ -558,7 +565,8 @@ class FeedbackService with AsyncTimer {
       );
       List<Floor> officialCommentList = [];
       for (Map<String, dynamic> json in commentResponse.data['data']['list']) {
-        officialCommentList.add(Floor.fromJson(json));
+        final item = Floor.fromJson(json);
+        if (!CommentBlockCheck(item)) officialCommentList.add(item);
       }
       onSuccess(officialCommentList);
     } on DioException catch (e) {

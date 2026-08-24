@@ -240,6 +240,7 @@ class CommonPreferences {
 
   ///屏蔽词设置
   static final shieldComment = PrefsBean<List<String>>('shieldComment', []);
+  static final shieldUid = PrefsBean<List<String>>('shieldUid', []);
 
   //存储Image Expires
   static final mapExpires = PrefsBean<int>('mapExpires');
