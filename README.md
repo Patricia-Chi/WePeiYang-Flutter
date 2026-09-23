@@ -1,3 +1,14 @@
+> [!WARNING]
+> ### 这是一个非官方魔改版本
+>
+> 本仓库的 `dev` 分支是基于 [twtstudio/WePeiYang-Flutter](https://github.com/twtstudio/WePeiYang-Flutter)
+> 的魔改版本，包含实验性功能和个人定制内容，主打一个我想用啥就写啥，放飞自我喵
+>
+> 本版本与微北洋官方版本无关，不代表天外天工作室或微北洋官方发布。
+>
+> 官方项目请访问：
+> https://github.com/twtstudio/WePeiYang-Flutter
+
 # 微北洋APP
 
 ![GitHub commit activity (branch)](https://img.shields.io/github/commit-activity/t/twtstudio/WePeiYang-Flutter?color=green)
