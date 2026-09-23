@@ -134,6 +134,7 @@ class FeedbackService with AsyncTimer {
 
     //没匹配上，开始该评论的评论的匹配
     if (item.subFloors.isNotEmpty) {
+      final originalSubFloorCount = item.subFloors.length;
       List<Floor> subFloors = [];
       for (final subitem in item.subFloors) {
         if (!CommentBlockCheck(subitem)) {
@@ -141,10 +142,15 @@ class FeedbackService with AsyncTimer {
         }
       }
       item.subFloors = subFloors;
+      item.subFloorCnt -= originalSubFloorCount - subFloors.length;
+      if (item.subFloorCnt < 0) item.subFloorCnt = 0;
     }
 
     return false;
   }
+
+  static List<Floor> filterBlockedFloors(Iterable<Floor> floors) =>
+      floors.where((item) => !CommentBlockCheck(item)).toList();
 
   static getTokenByPw(
     String user,
@@ -518,7 +524,7 @@ class FeedbackService with AsyncTimer {
         },
       );
       final floor = FloorList.fromJson(response.data['data']);
-      onResult(floor.list.where((item) => !CommentBlockCheck(item)).toList());
+      onResult(filterBlockedFloors(floor.list));
     } on DioException catch (e) {
       onFailure(e);
     }
@@ -565,10 +571,9 @@ class FeedbackService with AsyncTimer {
       );
       List<Floor> officialCommentList = [];
       for (Map<String, dynamic> json in commentResponse.data['data']['list']) {
-        final item = Floor.fromJson(json);
-        if (!CommentBlockCheck(item)) officialCommentList.add(item);
+        officialCommentList.add(Floor.fromJson(json));
       }
-      onSuccess(officialCommentList);
+      onSuccess(filterBlockedFloors(officialCommentList));
     } on DioException catch (e) {
       onFailure(e);
     }
